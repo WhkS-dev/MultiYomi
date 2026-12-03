@@ -1,9 +1,7 @@
 package multiyomi.novel
 
+import android.content.Context
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,20 +13,44 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import logcat.LogPriority
-import tachiyomi.core.common.util.system.logcat
 import multiyomi.novel.data.NovelDatabase
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 
+/** One library novel that got new chapters in a check. */
+data class NovelUpdateResult(val novelId: Long, val title: String, val newChapters: Int)
+
+data class NovelLibraryUpdateSummary(
+    val checked: Int,
+    val failed: Int,
+    val updated: List<NovelUpdateResult>,
+) {
+    val newChapters: Int get() = updated.sumOf { it.newChapters }
+
+    /** Short text for the snackbar in Updates → Novels. */
+    fun message(): String = buildString {
+        append(
+            when {
+                checked == 0 -> "No novels in your library to check"
+                newChapters == 0 -> "No new chapters"
+                else -> "$newChapters new chapter${if (newChapters == 1) "" else "s"}"
+            },
+        )
+        if (failed > 0) append(" ($failed novel${if (failed == 1) "" else "s"} failed)")
+    }
+}
+
 /**
- * Checks every novel in the library for new chapters. A simple in-app version for now:
- * it runs while the app is open (no background job or notification yet).
+ * Checks every novel in the library for new chapters. The work itself runs in
+ * [NovelLibraryUpdateJob] (WorkManager), both on Aniyomi's library update schedule and when the
+ * user taps refresh; this object holds the shared logic and the state the Updates tab shows.
  */
 object NovelLibraryUpdater {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val database: NovelDatabase by lazy { Injekt.get() }
     private val sync: NovelChapterSync by lazy { Injekt.get() }
     private val preferences: PreferenceStore by lazy { Injekt.get() }
@@ -41,58 +63,52 @@ object NovelLibraryUpdater {
 
     fun lastChecked() = preferences.getLong("multiyomi_novel_library_last_update", 0L)
 
-    /** Returns false if a check is already running. */
-    fun start(): Boolean {
-        if (!_running.compareAndSet(expect = false, update = true)) return false
-        scope.launch {
-            try {
-                val (novels, newChapters, failed) = updateAll()
-                lastChecked().set(System.currentTimeMillis())
-                _messages.tryEmit(
-                    buildString {
-                        append(
-                            when {
-                                novels == 0 -> "No novels in your library to check"
-                                newChapters == 0 -> "No new chapters"
-                                else -> "$newChapters new chapter${if (newChapters == 1) "" else "s"}"
-                            },
-                        )
-                        if (failed > 0) append(" ($failed novel${if (failed == 1) "" else "s"} failed)")
-                    },
-                )
-            } finally {
-                _running.value = false
-            }
-        }
-        return true
+    /** Starts a check now in the background. Returns false if one is already running. */
+    fun start(context: Context): Boolean {
+        if (_running.value) return false
+        return NovelLibraryUpdateJob.startNow(context)
     }
 
-    /** @return novels checked, new chapters found, novels that failed. */
-    private suspend fun updateAll(): Triple<Int, Int, Int> {
-        val novels = database.novelsQueries.getFavorites().executeAsList()
-        // Updated from several coroutines at once.
-        val newChapters = AtomicInteger(0)
-        val failed = AtomicInteger(0)
-        val permits = Semaphore(3)
-        coroutineScope {
-            novels.map { novel ->
-                launch {
-                    permits.withPermit {
-                        try {
-                            newChapters.addAndGet(updateNovel(novel))
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            failed.incrementAndGet()
-                            logcat(LogPriority.WARN, e) { "Novel update failed: ${novel.title}" }
+    /**
+     * Checks all library novels, 3 at a time.
+     * @param onProgress called with (done, total, title of the novel just checked).
+     */
+    suspend fun run(onProgress: (Int, Int, String) -> Unit = { _, _, _ -> }): NovelLibraryUpdateSummary {
+        _running.value = true
+        try {
+            val novels = database.novelsQueries.getFavorites().executeAsList()
+            val done = AtomicInteger(0)
+            val failed = AtomicInteger(0)
+            val updated = ConcurrentLinkedQueue<NovelUpdateResult>()
+            val permits = Semaphore(3)
+            coroutineScope {
+                novels.forEach { novel ->
+                    launch {
+                        permits.withPermit {
+                            try {
+                                val added = sync.sync(novel, allPages = false)
+                                if (added > 0) updated += NovelUpdateResult(novel._id, novel.title, added)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                failed.incrementAndGet()
+                                logcat(LogPriority.WARN, e) { "Novel update failed: ${novel.title}" }
+                            }
+                            onProgress(done.incrementAndGet(), novels.size, novel.title)
                         }
                     }
                 }
             }
+            lastChecked().set(System.currentTimeMillis())
+            val summary = NovelLibraryUpdateSummary(
+                checked = novels.size,
+                failed = failed.get(),
+                updated = updated.sortedByDescending { it.newChapters },
+            )
+            _messages.tryEmit(summary.message())
+            return summary
+        } finally {
+            _running.value = false
         }
-        return Triple(novels.size, newChapters.get(), failed.get())
     }
-
-    /** @return how many chapters were new. */
-    private suspend fun updateNovel(novel: datanovel.Novels): Int = sync.sync(novel, allPages = false)
 }

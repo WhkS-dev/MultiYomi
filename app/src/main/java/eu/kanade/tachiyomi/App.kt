@@ -162,6 +162,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         }
 
         initializeMigrator()
+
+        // Multiyomi: schedule background novel updates (keeps an existing schedule; follows the library update settings).
+        multiyomi.novel.NovelLibraryUpdateJob.setupTask(this)
     }
 
     private fun initializeMigrator() {

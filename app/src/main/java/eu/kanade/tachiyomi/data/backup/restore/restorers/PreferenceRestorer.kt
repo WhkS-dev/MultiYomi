@@ -44,6 +44,7 @@ class PreferenceRestorer(
 
         AnimeLibraryUpdateJob.setupTask(context)
         MangaLibraryUpdateJob.setupTask(context)
+        multiyomi.novel.NovelLibraryUpdateJob.setupTask(context)
         BackupCreateJob.setupTask(context)
     }
 

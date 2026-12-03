@@ -79,7 +79,7 @@ fun Screen.novelUpdatesTab(fromMore: Boolean): TabContent {
             AppBar.Action(
                 title = stringResource(MR.strings.action_update_library),
                 icon = Icons.Outlined.Refresh,
-                onClick = { if (!NovelLibraryUpdater.start()) context.toast(MR.strings.update_already_running) },
+                onClick = { if (!NovelLibraryUpdater.start(context)) context.toast(MR.strings.update_already_running) },
             ),
         ),
         content = { contentPadding, snackbarHostState ->
@@ -96,7 +96,7 @@ fun Screen.novelUpdatesTab(fromMore: Boolean): TabContent {
                 else -> PullRefresh(
                     refreshing = running,
                     enabled = true,
-                    onRefresh = { NovelLibraryUpdater.start() },
+                    onRefresh = { NovelLibraryUpdater.start(context) },
                     indicatorPadding = contentPadding,
                 ) {
                     FastScrollLazyColumn(contentPadding = contentPadding) {

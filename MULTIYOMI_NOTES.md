@@ -68,7 +68,7 @@ that adds novels via LNReader-format JS plugins. Not for distribution.
      `multiyomi/novel/NovelLibraryUpdater.kt` checks library novels (3 at a time, in-app only, no WorkManager yet);
      a novel's first sync dates its chapters at date_added so they don't count as new. Paged plugins: page 1 + last page.
 
-10. Novel details + reader + downloads (not yet compiled):
+10. Novel details + reader + downloads (built and running on device per user, 2026-12-03):
    - `multiyomi/novel/ui/NovelScreen.kt` (+ `NovelScreenModel.kt`): opened from browse, global search, library
      and updates (WebView only via the globe button). Header, Add to library, chapter list reusing Aniyomi's
      `MangaChapterListItem` with the manga chapter swipe settings (same start/end swap as `MangaScreenModel`),
@@ -79,7 +79,7 @@ that adds novels via LNReader-format JS plugins. Not for distribution.
    - `NovelReaderScreen.kt`: WebView reader, scripts stripped with Jsoup, saves scroll progress (debounced) and
      history, prev/next chapter, font size pref `multiyomi_reader_font_size`.
 
-11. Batch from 2026-11-29 (not yet compiled):
+11. Batch from 2026-11-29 (built and running):
    - Reader rewrite: `NovelReaderSettings.kt` (all options as JSON in pref `multiyomi_reader_settings`: themes incl.
      custom colours, font, size, line/paragraph spacing, margins, alignment, scroll/page-flip, full screen, keep
      screen on, volume keys, corner progress). `NovelReaderScreen.kt`: bars overlay (tap middle), Aa bottom sheet,
@@ -96,7 +96,7 @@ that adds novels via LNReader-format JS plugins. Not for distribution.
      Check now / Hide; available plugins: Test (loads without installing). Sources tab hides hidden ones.
    - No novel DB schema changes since version 1 (only new queries), so no migration file needed yet.
 
-12. 2026-11-30 (not yet compiled):
+12. 2026-11-30 (built and running):
    - Downloads page (`DownloadsTab.kt` Content rewritten): pref `multiyomi_downloads_split` (default split view:
      Novels/Manga/Anime thirds, expand button per section; or tabs in that order). `multiyomi/ui/NovelDownloadQueue.kt`.
      NovelDownloadManager gained items/pause/resume/retryFailed/cancelAll; enqueue takes titles.
@@ -119,11 +119,22 @@ that adds novels via LNReader-format JS plugins. Not for distribution.
    unread (`display_unread_badge`). Switches: each library's display menu (manga/anime "Total chapters/episodes"
    checkbox) and Settings → Library → "Cover badges"; novels follow the same prefs. TotalBadge reads its pref itself.
 
+16. 2026-12-03 (not yet compiled): background novel updates. `multiyomi/novel/NovelLibraryUpdateJob.kt` (WorkManager,
+   tags NovelLibraryUpdate-auto/-manual) uses Aniyomi's library update interval + device restrictions; scheduled from
+   App.onCreate, Settings → Library (interval/restrictions) and PreferenceRestorer. Progress notification id -1101,
+   "N new novel chapters" notification id -1301 (opens Updates). `NovelLibraryUpdater` is now the engine:
+   `run(onProgress)` → `NovelLibraryUpdateSummary`; `start(context)` enqueues the manual job (Updates → Novels refresh).
+
 ## Next
-- Step 3 check: build, then on device add the LNReader repo, install novelbin, browse it. Confirms both QuickJS libs load.
-  Possible follow-ups: covers needing a Referer header (plugin `imageRequestInit`), plugin filters UI.
-- Step 4: novel details screen + simple reader (save progress/history). Then library tab, Webnovel-style home/reader.
-- On hold: paste-URL extension creator.
+- Git: work is on branch `multiyomi`, pushed to origin = github.com/WhkS-dev/MultiYomi (upstream = aniyomiorg).
+  Commit as WhkS-dev <267636155+WhkS-dev@users.noreply.github.com>. Push from the user's PowerShell (no GitHub
+  login in the agent workspace). `.aar/.so/.apk` are binary in .gitattributes; `app/preview/` is ignored.
+- 1. Build: items 13-16 not built yet (10-12 run fine on device per user).
+  `.\gradlew.bat :app:assembleDebug *> build\compile.log` and fix what it reports.
+- 2. Device check: add LNReader repo, install novelbin, browse, add a novel to the library, read a few chapters
+  (Webnovel stop + next button), updates, downloads, badges. Confirms both QuickJS libs load side by side.
+- 3. Then, roughly in order: novels inside Aniyomi's .tachibk backup; covers that need a Referer (plugin `imageRequestInit`); plugin filters UI;
+  Webnovel-style home screen. On hold: paste-URL extension creator.
 
 ## Gotchas learned
 - SQLDelight `.sq` files using `AS Boolean` need `import kotlin.Boolean;` at the top.
