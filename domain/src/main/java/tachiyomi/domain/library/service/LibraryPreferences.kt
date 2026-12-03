@@ -78,7 +78,10 @@ class LibraryPreferences(
 
     // Common badges
 
-    fun downloadBadge() = preferenceStore.getBoolean("display_download_badge", false)
+    // Multiyomi: total chapters/episodes badge; downloaded badge on by default so covers show all three numbers.
+    fun totalBadge() = preferenceStore.getBoolean("display_total_badge", true)
+
+    fun downloadBadge() = preferenceStore.getBoolean("display_download_badge", true)
 
     fun unreadBadge() = preferenceStore.getBoolean("display_unread_badge", true)
 

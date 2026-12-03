@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.updates.anime.animeUpdatesTab
 import eu.kanade.tachiyomi.ui.updates.manga.mangaUpdatesTab
 import kotlinx.collections.immutable.persistentListOf
+import multiyomi.novel.ui.novelUpdatesTab
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -51,7 +52,9 @@ data object UpdatesTab : Tab {
 
         TabbedScreen(
             titleRes = MR.strings.label_recent_updates,
+            // Multiyomi: novels first. Anime and manga tabs keep no search, so the by-index search pairing doesn't matter here.
             tabs = persistentListOf(
+                novelUpdatesTab(fromMore),
                 animeUpdatesTab(context, fromMore),
                 mangaUpdatesTab(context, fromMore),
             ),

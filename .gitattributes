@@ -22,3 +22,8 @@
 *.woff binary
 *.pyc binary
 *.swp binary
+
+# Multiyomi: vendored Android libraries and native code
+*.aar binary
+*.so binary
+*.apk binary

@@ -75,6 +75,24 @@ object SettingsLibraryScreen : SearchableSettings {
             getSeasonBehaviorGroup(libraryPreferences),
             getAnimeBehaviorGroup(libraryPreferences),
             getBehaviorGroup(libraryPreferences),
+            // Multiyomi: the numbers on library covers, for novels, manga and anime alike.
+            Preference.PreferenceGroup(
+                title = "Cover badges",
+                preferenceItems = persistentListOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.totalBadge(),
+                        title = "Total chapters / episodes",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.downloadBadge(),
+                        title = "Downloaded",
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.unreadBadge(),
+                        title = "Unread / unwatched",
+                    ),
+                ),
+            ),
         )
     }
 

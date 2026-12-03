@@ -286,6 +286,10 @@ private fun ColumnScope.DisplayPage(
 
     HeadingItem(MR.strings.overlay_header)
     CheckboxItem(
+        label = "Total chapters",
+        pref = screenModel.libraryPreferences.totalBadge(),
+    )
+    CheckboxItem(
         label = stringResource(MR.strings.action_display_download_badge),
         pref = screenModel.libraryPreferences.downloadBadge(),
     )

@@ -26,7 +26,10 @@ import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import androidx.compose.runtime.remember
 import kotlinx.collections.immutable.persistentListOf
+import multiyomi.ui.UpdatesPreferences
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.feature.upcoming.anime.UpcomingAnimeScreen
@@ -46,6 +49,8 @@ fun Screen.animeUpdatesTab(
     val screenModel = rememberScreenModel { AnimeUpdatesScreenModel() }
     val scope = rememberCoroutineScope()
     val state by screenModel.state.collectAsState()
+    val groupByTitlePref = remember { UpdatesPreferences.groupByTitle() }
+    val groupByTitle by groupByTitlePref.collectPreferenceAsState()
 
     val navigateUp: (() -> Unit)? = if (fromMore) {
         {
@@ -75,6 +80,8 @@ fun Screen.animeUpdatesTab(
                 snackbarHostState = screenModel.snackbarHostState,
                 lastUpdated = screenModel.lastUpdated,
                 onClickCover = { item -> navigator.push(AnimeScreen(item.update.animeId)) },
+                groupByTitle = groupByTitle,
+                onClickTitle = { navigator.push(AnimeScreen(it)) },
                 onSelectAll = screenModel::toggleAllSelection,
                 onInvertSelection = screenModel::invertSelection,
                 onUpdateLibrary = screenModel::updateLibrary,
@@ -179,6 +186,10 @@ fun Screen.animeUpdatesTab(
                     title = stringResource(MR.strings.action_update_library),
                     icon = Icons.Outlined.Refresh,
                     onClick = { screenModel.updateLibrary() },
+                ),
+                AppBar.OverflowAction(
+                    title = if (groupByTitle) "Show every episode" else "Group by title",
+                    onClick = { groupByTitlePref.set(!groupByTitle) },
                 ),
             )
         },

@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.ui.browse.anime.extension.details.AnimeExtensionDetai
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.collections.immutable.persistentListOf
+import multiyomi.ui.ExtensionLanguagesScreen
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -44,7 +45,7 @@ fun animeExtensionsTab(
                 title = stringResource(MR.strings.action_filter),
                 onClick = {
                     navigator.push(
-                        AnimeExtensionFilterScreen(),
+                        ExtensionLanguagesScreen(),
                     )
                 },
             ),

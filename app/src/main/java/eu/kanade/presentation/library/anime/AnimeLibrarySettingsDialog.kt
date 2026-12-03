@@ -286,6 +286,10 @@ private fun ColumnScope.DisplayPage(
 
     HeadingItem(MR.strings.overlay_header)
     CheckboxItem(
+        label = "Total episodes",
+        pref = screenModel.libraryPreferences.totalBadge(),
+    )
+    CheckboxItem(
         label = stringResource(AYMR.strings.action_display_download_badge_anime),
         pref = screenModel.libraryPreferences.downloadBadge(),
     )

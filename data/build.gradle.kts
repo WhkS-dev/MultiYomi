@@ -26,6 +26,13 @@ android {
                 schemaOutputDirectory.set(project.file("./src/main/sqldelightanime"))
                 srcDirs.from(project.file("./src/main/sqldelightanime"))
             }
+            // Multiyomi: novels live in their own database, like anime does
+            create("NovelDatabase") {
+                packageName.set("multiyomi.novel.data")
+                dialect(libs.sqldelight.dialects.sql)
+                schemaOutputDirectory.set(project.file("./src/main/sqldelightnovel"))
+                srcDirs.from(project.file("./src/main/sqldelightnovel"))
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAny
 import eu.kanade.presentation.library.components.DownloadsBadge
+import eu.kanade.presentation.library.components.TotalBadge
 import eu.kanade.presentation.library.components.EntryListItem
 import eu.kanade.presentation.library.components.GlobalSearchItem
 import eu.kanade.presentation.library.components.LanguageBadge
@@ -62,6 +63,7 @@ internal fun AnimeLibraryList(
                     lastModified = anime.coverLastModified,
                 ),
                 badge = {
+                    TotalBadge(count = libraryItem.libraryAnime.totalCount)
                     DownloadsBadge(count = libraryItem.downloadCount)
                     UnviewedBadge(count = libraryItem.unseenCount)
                     LanguageBadge(

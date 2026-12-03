@@ -14,8 +14,9 @@ import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.history.HistoriesTab
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
-import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
+import multiyomi.novel.ui.NovelLibraryTab
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 
 enum class NavStyle(
@@ -28,6 +29,15 @@ enum class NavStyle(
     MOVE_BROWSE_TO_MORE(titleRes = AYMR.strings.pref_bottom_nav_no_browse, moreTab = BrowseTab),
     ;
 
+    /** Title of [moreTab], readable outside the bottom-bar TabNavigator (tab options are not). */
+    val moreTitleRes: StringResource
+        get() = when (this) {
+            MOVE_MANGA_TO_MORE -> AYMR.strings.label_manga_library
+            MOVE_UPDATES_TO_MORE -> MR.strings.label_recent_updates
+            MOVE_HISTORY_TO_MORE -> MR.strings.history
+            MOVE_BROWSE_TO_MORE -> MR.strings.browse
+        }
+
     val moreIcon: ImageVector
         @Composable
         get() = when (this) {
@@ -39,13 +49,14 @@ enum class NavStyle(
 
     val tabs: List<Tab>
         get() {
+            // Multiyomi: More opens from the ☰ button in the top bar, so it is not a tab here.
             return mutableListOf(
-                AnimeLibraryTab,
+                NovelLibraryTab,
                 MangaLibraryTab,
+                AnimeLibraryTab,
                 UpdatesTab,
                 HistoriesTab,
                 BrowseTab,
-                MoreTab,
             ).apply { remove(this@NavStyle.moreTab) }
         }
 }

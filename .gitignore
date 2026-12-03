@@ -14,3 +14,6 @@ local.properties
 
 # macOS specific files
 .DS_Store
+
+# Multiyomi: locally built preview APKs (too big for GitHub)
+app/preview/

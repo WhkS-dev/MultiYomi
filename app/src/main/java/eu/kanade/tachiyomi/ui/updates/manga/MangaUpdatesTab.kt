@@ -24,7 +24,10 @@ import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import androidx.compose.runtime.remember
 import kotlinx.collections.immutable.persistentListOf
+import multiyomi.ui.UpdatesPreferences
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.feature.upcoming.manga.UpcomingMangaScreen
@@ -41,6 +44,8 @@ fun Screen.mangaUpdatesTab(
     val navigator = LocalNavigator.currentOrThrow
     val screenModel = rememberScreenModel { MangaUpdatesScreenModel() }
     val state by screenModel.state.collectAsState()
+    val groupByTitlePref = remember { UpdatesPreferences.groupByTitle() }
+    val groupByTitle by groupByTitlePref.collectPreferenceAsState()
 
     val scope = rememberCoroutineScope()
     val navigateUp: (() -> Unit)? = if (fromMore) {
@@ -64,6 +69,8 @@ fun Screen.mangaUpdatesTab(
                 snackbarHostState = screenModel.snackbarHostState,
                 lastUpdated = screenModel.lastUpdated,
                 onClickCover = { item -> navigator.push(MangaScreen(item.update.mangaId)) },
+                groupByTitle = groupByTitle,
+                onClickTitle = { navigator.push(MangaScreen(it)) },
                 onSelectAll = screenModel::toggleAllSelection,
                 onInvertSelection = screenModel::invertSelection,
                 onUpdateLibrary = screenModel::updateLibrary,
@@ -153,6 +160,10 @@ fun Screen.mangaUpdatesTab(
                     title = stringResource(MR.strings.action_update_library),
                     icon = Icons.Outlined.Refresh,
                     onClick = { screenModel.updateLibrary() },
+                ),
+                AppBar.OverflowAction(
+                    title = if (groupByTitle) "Show every chapter" else "Group by title",
+                    onClick = { groupByTitlePref.set(!groupByTitle) },
                 ),
             )
         },

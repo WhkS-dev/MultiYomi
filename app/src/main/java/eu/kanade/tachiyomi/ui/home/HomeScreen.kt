@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import multiyomi.ui.LocalHomeMenuAction
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -75,7 +77,16 @@ object HomeScreen : Screen() {
     private const val TAB_NAVIGATOR_KEY = "HomeTabs"
 
     private val uiPreferences: UiPreferences by injectLazy()
-    private val defaultTab = uiPreferences.startScreen().get().tab
+
+    // Multiyomi: reopen on the tab used last (on by default), else the chosen start screen
+    private val multiyomiPrefs = Injekt.get<tachiyomi.core.common.preference.PreferenceStore>()
+    val resumeLastTab = multiyomiPrefs.getBoolean("multiyomi_resume_last_tab", true)
+    private val lastTab = multiyomiPrefs.getString("multiyomi_last_tab", "")
+    private val defaultTab = lastTab.get()
+        .takeIf { resumeLastTab.get() }
+        ?.let { saved -> eu.kanade.domain.ui.model.StartScreen.entries.firstOrNull { it.name == saved } }
+        ?.tab
+        ?: uiPreferences.startScreen().get().tab
     private val moreTab = uiPreferences.navStyle().get().moreTab
 
     @Composable
@@ -86,6 +97,11 @@ object HomeScreen : Screen() {
             tab = defaultTab,
             key = TAB_NAVIGATOR_KEY,
         ) { tabNavigator ->
+            LaunchedEffect(tabNavigator.current) {
+                eu.kanade.domain.ui.model.StartScreen.entries
+                    .firstOrNull { it.tab == tabNavigator.current }
+                    ?.let { lastTab.set(it.name) }
+            }
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 Scaffold(
@@ -118,24 +134,27 @@ object HomeScreen : Screen() {
                     },
                     contentWindowInsets = WindowInsets(0),
                 ) { contentPadding ->
+                    val openMore = remember(navigator) { { navigator.push(MoreTab) } }
                     Box(
                         modifier = Modifier
                             .padding(contentPadding)
                             .consumeWindowInsets(contentPadding),
                     ) {
-                        AnimatedContent(
-                            targetState = tabNavigator.current,
-                            transitionSpec = {
-                                materialFadeThroughIn(
-                                    initialScale = 1f,
-                                    durationMillis = TAB_FADE_DURATION,
-                                ) togetherWith
-                                    materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
-                            },
-                            label = "tabContent",
-                        ) {
-                            tabNavigator.saveableState(key = "currentTab", it) {
-                                it.Content()
+                        CompositionLocalProvider(LocalHomeMenuAction provides openMore) {
+                            AnimatedContent(
+                                targetState = tabNavigator.current,
+                                transitionSpec = {
+                                    materialFadeThroughIn(
+                                        initialScale = 1f,
+                                        durationMillis = TAB_FADE_DURATION,
+                                    ) togetherWith
+                                        materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
+                                },
+                                label = "tabContent",
+                            ) {
+                                tabNavigator.saveableState(key = "currentTab", it) {
+                                    it.Content()
+                                }
                             }
                         }
                     }
@@ -174,7 +193,9 @@ object HomeScreen : Screen() {
                             is Tab.Updates -> UpdatesTab
                             is Tab.History -> HistoriesTab
                             is Tab.Browse -> {
-                                if (it.toExtensions) {
+                                if (it.toNovels) {
+                                    BrowseTab.showNovels(extensions = it.toExtensions)
+                                } else if (it.toExtensions) {
                                     if (!it.anime) {
                                         BrowseTab.showExtension()
                                     } else {
@@ -183,7 +204,8 @@ object HomeScreen : Screen() {
                                 }
                                 BrowseTab
                             }
-                            is Tab.More -> MoreTab
+                            // More is a page now, opened on top of the current tab
+                            is Tab.More -> tabNavigator.current
                         }
 
                         if (it is Tab.AnimeLib && it.animeIdToOpen != null) {
@@ -192,8 +214,9 @@ object HomeScreen : Screen() {
                         if (it is Tab.Library && it.mangaIdToOpen != null) {
                             navigator.push(MangaScreen(it.mangaIdToOpen))
                         }
-                        if (it is Tab.More && it.toDownloads) {
-                            navigator.push(DownloadsTab)
+                        if (it is Tab.More) {
+                            navigator.push(MoreTab)
+                            if (it.toDownloads) navigator.push(DownloadsTab)
                         }
                     }
                 }
@@ -337,7 +360,11 @@ object HomeScreen : Screen() {
         data class Library(val mangaIdToOpen: Long? = null) : Tab
         data object Updates : Tab
         data object History : Tab
-        data class Browse(val toExtensions: Boolean = false, val anime: Boolean = false) : Tab
+        data class Browse(
+            val toExtensions: Boolean = false,
+            val anime: Boolean = false,
+            val toNovels: Boolean = false,
+        ) : Tab
         data class More(val toDownloads: Boolean) : Tab
     }
 }

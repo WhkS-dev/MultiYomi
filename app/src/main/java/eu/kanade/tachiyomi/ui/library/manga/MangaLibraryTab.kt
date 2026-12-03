@@ -41,6 +41,7 @@ import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
+import multiyomi.ui.LibrarySearchBar
 import eu.kanade.tachiyomi.ui.category.CategoriesTab
 import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
@@ -168,6 +169,15 @@ data object MangaLibraryTab : Tab {
                     onSearchQueryChange = screenModel::search,
                     scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
                     navigateUp = navigateUp,
+                    searchBar = {
+                        LibrarySearchBar(
+                            query = state.searchQuery,
+                            onQueryChange = screenModel::search,
+                            libraryHint = "Search your manga",
+                            globalHint = "Search all manga sources",
+                            onGlobalSearch = { navigator.push(GlobalMangaSearchScreen(it)) },
+                        )
+                    },
                 )
             },
             bottomBar = {

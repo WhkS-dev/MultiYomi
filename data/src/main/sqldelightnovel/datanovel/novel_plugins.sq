@@ -1,0 +1,54 @@
+import kotlin.Boolean;
+
+-- Plugin repositories the user added (LNReader plugins.min.json URLs)
+CREATE TABLE novel_repos(
+    url TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    date_added INTEGER NOT NULL
+);
+
+-- Installed plugins. The JavaScript itself is stored as a file named after `id`.
+CREATE TABLE novel_plugins(
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    site TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    version TEXT NOT NULL,
+    repo_url TEXT NOT NULL,
+    code_url TEXT NOT NULL,
+    icon_url TEXT,
+    custom_js_url TEXT,
+    custom_css_url TEXT,
+    enabled INTEGER AS Boolean NOT NULL DEFAULT 1,
+    date_installed INTEGER NOT NULL
+);
+
+getRepos:
+SELECT * FROM novel_repos ORDER BY name COLLATE NOCASE;
+
+addRepo:
+INSERT OR REPLACE INTO novel_repos(url, name, date_added) VALUES (:url, :name, :dateAdded);
+
+removeRepo:
+DELETE FROM novel_repos WHERE url = :url;
+
+getPlugins:
+SELECT * FROM novel_plugins ORDER BY lang, name COLLATE NOCASE;
+
+getPlugin:
+SELECT * FROM novel_plugins WHERE id = :id;
+
+upsertPlugin:
+INSERT OR REPLACE INTO novel_plugins(
+    id, name, site, lang, version, repo_url, code_url, icon_url,
+    custom_js_url, custom_css_url, enabled, date_installed
+) VALUES (
+    :id, :name, :site, :lang, :version, :repoUrl, :codeUrl, :iconUrl,
+    :customJsUrl, :customCssUrl, :enabled, :dateInstalled
+);
+
+setPluginEnabled:
+UPDATE novel_plugins SET enabled = :enabled WHERE id = :id;
+
+removePlugin:
+DELETE FROM novel_plugins WHERE id = :id;

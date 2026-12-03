@@ -12,16 +12,22 @@ import java.util.Locale
 object LocaleHelper {
 
     /**
-     * Sorts by display name, except keeps the "all" (displayed as "Multi") locale at the top.
+     * Multiyomi: English first, then "all" (displayed as "Multi"), then the rest by display name.
      */
     val comparator = { a: String, b: String ->
-        if (a == "all") {
-            -1
-        } else if (b == "all") {
-            1
+        val rankA = languageRank(a)
+        val rankB = languageRank(b)
+        if (rankA != rankB) {
+            rankA - rankB
         } else {
             getLocalizedDisplayName(a).compareTo(getLocalizedDisplayName(b))
         }
+    }
+
+    private fun languageRank(lang: String): Int = when {
+        lang == "en" || lang.startsWith("en-") -> 0
+        lang == "all" -> 1
+        else -> 2
     }
 
     /**

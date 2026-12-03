@@ -1,0 +1,61 @@
+CREATE TABLE novel_history(
+    _id INTEGER NOT NULL PRIMARY KEY,
+    chapter_id INTEGER NOT NULL UNIQUE,
+    last_read INTEGER NOT NULL,
+    time_read INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY(chapter_id) REFERENCES novel_chapters (_id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX novel_history_last_read_index ON novel_history(last_read);
+
+upsert:
+INSERT INTO novel_history(chapter_id, last_read, time_read)
+VALUES (:chapterId, :readAt, :timeRead)
+ON CONFLICT(chapter_id) DO UPDATE SET
+    last_read = :readAt,
+    time_read = time_read + :timeRead;
+
+-- Most recent chapter per novel, newest first (for the History tab)
+getRecent:
+SELECT
+    novels._id AS novelId,
+    novels.title,
+    novels.cover_url,
+    novels.source,
+    novel_chapters._id AS chapterId,
+    novel_chapters.name AS chapterName,
+    novel_chapters.last_read_progress,
+    max(novel_history.last_read) AS lastRead
+FROM novel_history
+JOIN novel_chapters ON novel_chapters._id = novel_history.chapter_id
+JOIN novels ON novels._id = novel_chapters.novel_id
+GROUP BY novels._id
+ORDER BY lastRead DESC
+LIMIT :limit;
+
+-- Where to continue reading a novel
+getLastReadChapter:
+SELECT novel_chapters.*
+FROM novel_chapters
+JOIN novel_history ON novel_history.chapter_id = novel_chapters._id
+WHERE novel_chapters.novel_id = :novelId
+ORDER BY novel_history.last_read DESC
+LIMIT 1;
+
+removeForNovel:
+DELETE FROM novel_history WHERE chapter_id IN (
+    SELECT _id FROM novel_chapters WHERE novel_id = :novelId
+);
+
+removeAll:
+DELETE FROM novel_history;
+
+getForNovel:
+SELECT novel_history.chapter_id, novel_history.last_read, novel_history.time_read
+FROM novel_history
+JOIN novel_chapters ON novel_chapters._id = novel_history.chapter_id
+WHERE novel_chapters.novel_id = :novelId;
+
+setExact:
+INSERT OR REPLACE INTO novel_history(chapter_id, last_read, time_read) VALUES (:chapterId, :lastRead, :timeRead);

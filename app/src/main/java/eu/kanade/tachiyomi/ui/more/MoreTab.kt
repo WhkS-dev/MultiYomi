@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.ui.category.CategoriesTab
 import eu.kanade.tachiyomi.ui.download.DownloadsTab
+import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.setting.PlayerSettingsScreen
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.ui.stats.StatsTab
@@ -34,7 +35,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import multiyomi.novel.ui.NovelReposScreen
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -81,6 +84,16 @@ data object MoreTab : Tab {
             onClickPlayerSettings = { navigator.push(PlayerSettingsScreen(mainSettings = false)) },
             onClickSettings = { navigator.push(SettingsScreen()) },
             onClickAbout = { navigator.push(SettingsScreen(SettingsScreen.Destination.About)) },
+            onClickNovelPlugins = {
+                // Global scope: this page's own scope ends when it is popped
+                launchUI { HomeScreen.openTab(HomeScreen.Tab.Browse(toExtensions = true, toNovels = true)) }
+                navigator.pop()
+            },
+            onClickNovelRepos = { navigator.push(NovelReposScreen()) },
+            onClickNovelBackup = { navigator.push(multiyomi.novel.ui.NovelBackupScreen()) },
+            onClickNovelReader = { navigator.push(multiyomi.novel.ui.NovelReaderSettingsScreen()) },
+            // Multiyomi: More is always opened as a page from the ☰ button
+            navigateUp = navigator::pop,
         )
     }
 }

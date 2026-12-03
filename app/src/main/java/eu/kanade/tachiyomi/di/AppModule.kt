@@ -57,6 +57,11 @@ import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.mi.data.AnimeDatabase
+import multiyomi.novel.data.NovelDatabase
+import multiyomi.novel.NovelChapterSync
+import multiyomi.novel.NovelDownloadManager
+import multiyomi.novel.NovelMigrator
+import multiyomi.novel.NovelPluginManager
 import tachiyomi.source.local.entries.anime.LocalAnimeFetchTypeManager
 import tachiyomi.source.local.image.anime.LocalAnimeBackgroundManager
 import tachiyomi.source.local.image.anime.LocalAnimeCoverManager
@@ -125,6 +130,32 @@ class AppModule(val app: Application) : InjektModule {
             },
         )
 
+        // Multiyomi: separate database for novels
+        val sqlDriverNovel = AndroidSqliteDriver(
+            schema = NovelDatabase.Schema,
+            context = app,
+            name = "multiyomi.noveldb",
+            factory = if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                // Support database inspector in Android Studio
+                FrameworkSQLiteOpenHelperFactory()
+            } else {
+                RequerySQLiteOpenHelperFactory()
+            },
+            callback = object : AndroidSqliteDriver.Callback(NovelDatabase.Schema) {
+                override fun onOpen(db: SupportSQLiteDatabase) {
+                    super.onOpen(db)
+                    setPragma(db, "foreign_keys = ON")
+                    setPragma(db, "journal_mode = WAL")
+                    setPragma(db, "synchronous = NORMAL")
+                }
+                private fun setPragma(db: SupportSQLiteDatabase, pragma: String) {
+                    val cursor = db.query("PRAGMA $pragma")
+                    cursor.moveToFirst()
+                    cursor.close()
+                }
+            },
+        )
+
         addSingletonFactory {
             Database(
                 driver = sqlDriverManga,
@@ -155,6 +186,15 @@ class AppModule(val app: Application) : InjektModule {
                 ),
             )
         }
+
+        addSingletonFactory { NovelDatabase(driver = sqlDriverNovel) }
+        addSingletonFactory { NovelPluginManager(app, get(), get()) }
+        addSingletonFactory { NovelChapterSync(get(), get()) }
+        addSingletonFactory { NovelDownloadManager(app, get()) }
+        addSingletonFactory { NovelMigrator(get(), get(), get()) }
+        addSingletonFactory { multiyomi.novel.backup.NovelBackupManager(app, get(), get()) }
+        addSingletonFactory { multiyomi.novel.backup.LNReaderImporter(app, get(), get()) }
+        addSingletonFactory { multiyomi.novel.NovelSourceHealth(get(), get()) }
 
         addSingletonFactory<MangaDatabaseHandler> {
             AndroidMangaDatabaseHandler(
@@ -247,6 +287,7 @@ class AppModule(val app: Application) : InjektModule {
 
             get<Database>()
             get<AnimeDatabase>()
+            get<NovelDatabase>()
 
             get<MangaDownloadManager>()
             get<AnimeDownloadManager>()

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.QueryStats
@@ -18,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.R
@@ -47,10 +50,23 @@ fun MoreScreen(
     onClickPlayerSettings: () -> Unit,
     onClickSettings: () -> Unit,
     onClickAbout: () -> Unit,
+    onClickNovelPlugins: () -> Unit,
+    onClickNovelRepos: () -> Unit,
+    onClickNovelBackup: () -> Unit = {},
+    onClickNovelReader: () -> Unit = {},
+    navigateUp: (() -> Unit)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
 
-    Scaffold { contentPadding ->
+    Scaffold(
+        topBar = { scrollBehavior ->
+            AppBar(
+                title = stringResource(MR.strings.label_more),
+                navigateUp = navigateUp,
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { contentPadding ->
         ScrollbarLazyColumn(
             modifier = Modifier.padding(contentPadding),
         ) {
@@ -80,7 +96,7 @@ fun MoreScreen(
 
             item {
                 TextPreferenceWidget(
-                    title = navStyle.moreTab.options.title,
+                    title = stringResource(navStyle.moreTitleRes),
                     icon = navStyle.moreIcon,
                     onPreferenceClick = onClickAlt,
                 )
@@ -139,6 +155,39 @@ fun MoreScreen(
                     title = stringResource(MR.strings.label_data_storage),
                     icon = Icons.Outlined.Storage,
                     onPreferenceClick = onClickDataAndStorage,
+                )
+            }
+
+            // Multiyomi: novels
+            item { HorizontalDivider() }
+            item {
+                TextPreferenceWidget(
+                    title = "Novel plugins",
+                    icon = Icons.Outlined.AutoStories,
+                    onPreferenceClick = onClickNovelPlugins,
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = "Novel repositories",
+                    icon = Icons.Outlined.Extension,
+                    onPreferenceClick = onClickNovelRepos,
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = "Novel reader settings",
+                    subtitle = "Theme, font, and how chapters change",
+                    icon = Icons.Outlined.AutoStories,
+                    onPreferenceClick = onClickNovelReader,
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = "Novel backup & import",
+                    subtitle = "Back up novels, import from LNReader",
+                    icon = Icons.Outlined.Extension,
+                    onPreferenceClick = onClickNovelBackup,
                 )
             }
 

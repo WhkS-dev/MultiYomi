@@ -14,14 +14,18 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.browse.AnimeExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.browse.MangaExtensionReposScreen
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.collections.immutable.persistentListOf
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStoreCountAsFlow
 import mihon.domain.extensionrepo.manga.interactor.GetMangaExtensionRepoCount
+import multiyomi.novel.ui.NovelReposScreen
+import multiyomi.ui.ExtensionLanguagesScreen
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -40,6 +44,7 @@ object SettingsBrowseScreen : SearchableSettings {
         val getMangaExtensionRepoCount = remember { Injekt.get<GetMangaExtensionRepoCount>() }
         val getExtensionStoreCountAsFlow = remember { Injekt.get<GetAnimeExtensionStoreCountAsFlow>() }
 
+        val enabledLanguages by sourcePreferences.enabledLanguages().collectAsState()
         val mangaReposCount by getMangaExtensionRepoCount.subscribe().collectAsState(0)
         val animeReposCount by getExtensionStoreCountAsFlow().collectAsState(0)
 
@@ -47,6 +52,18 @@ object SettingsBrowseScreen : SearchableSettings {
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.label_sources),
                 preferenceItems = persistentListOf(
+                    // Multiyomi: one language choice for anime, manga and novel extensions
+                    Preference.PreferenceItem.TextPreference(
+                        title = "Extension languages",
+                        subtitle = enabledLanguages
+                            .sortedWith(LocaleHelper.comparator)
+                            .joinToString { LocaleHelper.getSourceDisplayName(it, context) },
+                        onClick = { navigator.push(ExtensionLanguagesScreen()) },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = "Novel repositories",
+                        onClick = { navigator.push(NovelReposScreen()) },
+                    ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = sourcePreferences.hideInAnimeLibraryItems(),
                         title = stringResource(AYMR.strings.pref_hide_in_anime_library_items),

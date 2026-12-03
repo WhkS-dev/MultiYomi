@@ -23,6 +23,8 @@ import eu.kanade.tachiyomi.ui.updates.anime.AnimeUpdatesScreenModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
+import multiyomi.ui.groupUpdatesByTitle
+import multiyomi.ui.groupedUpdatesItems
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -49,6 +51,9 @@ fun AnimeUpdateScreen(
     onMultiDeleteClicked: (List<AnimeUpdatesItem>) -> Unit,
     onUpdateSelected: (AnimeUpdatesItem, Boolean, Boolean, Boolean) -> Unit,
     onOpenEpisode: (AnimeUpdatesItem, altPlayer: Boolean) -> Unit,
+    // Multiyomi: one row per title instead of per chapter/episode
+    groupByTitle: Boolean = false,
+    onClickTitle: (Long) -> Unit = {},
 ) {
     BackHandler(enabled = state.selectionMode, onBack = { onSelectAll(false) })
 
@@ -96,7 +101,21 @@ fun AnimeUpdateScreen(
                     ) {
                         animeUpdatesLastUpdatedItem(lastUpdated)
 
-                        animeUpdatesUiItems(
+                        if (groupByTitle) {
+                            groupedUpdatesItems(
+                                keyPrefix = "animeUpdates",
+                                uiModels = groupUpdatesByTitle(
+                                    updates = state.items,
+                                    dateFetch = { it.update.dateFetch },
+                                    entryId = { it.update.animeId },
+                                    title = { it.update.animeTitle },
+                                    cover = { it.update.coverData },
+                                    consumed = { it.update.seen },
+                                ),
+                                unit = "episode",
+                                onClick = { onClickTitle(it.entryId) },
+                            )
+                        } else animeUpdatesUiItems(
                             uiModels = state.getUiModel(),
                             selectionMode = state.selectionMode,
                             onUpdateSelected = onUpdateSelected,

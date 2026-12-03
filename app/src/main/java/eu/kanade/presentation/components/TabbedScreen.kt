@@ -53,13 +53,15 @@ fun TabbedScreen(
                 val tab = tabs[state.currentPage]
                 val searchEnabled = tab.searchEnabled
 
-                val actualQuery = when (state.currentPage % 2) {
-                    1 -> mangaSearchQuery // History and Browse
+                val actualQuery = when {
+                    tab.onChangeSearchQuery != null -> tab.searchQuery
+                    state.currentPage % 2 == 1 -> mangaSearchQuery // History and Browse
                     else -> animeSearchQuery
                 }
 
-                val actualOnChange = when (state.currentPage % 2) {
-                    1 -> onChangeMangaSearchQuery // History and Browse
+                val actualOnChange = when {
+                    tab.onChangeSearchQuery != null -> tab.onChangeSearchQuery
+                    state.currentPage % 2 == 1 -> onChangeMangaSearchQuery // History and Browse
                     else -> onChangeAnimeSearchQuery
                 }
 
@@ -131,6 +133,9 @@ data class TabContent(
     val numberTitle: Int = 0,
     val cancelAction: () -> Unit = {},
     val navigateUp: (() -> Unit)? = null,
+    /** Multiyomi: set both to give this tab its own toolbar search (overrides the by-index pairing). */
+    val searchQuery: String? = null,
+    val onChangeSearchQuery: ((String?) -> Unit)? = null,
 )
 
 @Composable

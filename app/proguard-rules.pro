@@ -81,3 +81,22 @@
 
 # XmlUtil
 -keep public enum nl.adaptivity.xmlutil.EventType { *; }
+
+# ---- Multiyomi ----
+# Same treatment as Aniyomi's own packages: Injekt.get<T>() needs generic signatures,
+# kotlinx.serialization needs the generated serializers.
+-keep,allowoptimization class multiyomi.**
+-keep,allowoptimization class datanovel.**
+-keep,includedescriptorclasses class multiyomi.**$$serializer { *; }
+-keepclassmembers class multiyomi.** {
+    *** Companion;
+}
+-keepclasseswithmembers class multiyomi.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+# quickjs-kt: the native library calls back into these classes through JNI.
+-keep class com.dokar.quickjs.** { *; }
+# Reader page script calls these through addJavascriptInterface.
+-keepclassmembers class multiyomi.** {
+    @android.webkit.JavascriptInterface <methods>;
+}

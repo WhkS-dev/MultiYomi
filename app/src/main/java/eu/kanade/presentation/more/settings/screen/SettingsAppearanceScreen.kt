@@ -141,6 +141,11 @@ object SettingsAppearanceScreen : SearchableSettings {
                         true
                     },
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = eu.kanade.tachiyomi.ui.home.HomeScreen.resumeLastTab,
+                    title = "Reopen the tab you used last",
+                    subtitle = "When on, the app starts where you left off instead of the start screen",
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.navStyle(),
                     entries = NavStyle.entries

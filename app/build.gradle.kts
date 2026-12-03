@@ -17,7 +17,7 @@ android {
     namespace = "eu.kanade.tachiyomi"
 
     defaultConfig {
-        applicationId = "xyz.jmir.tachiyomi.mi"
+        applicationId = "app.multiyomi"
 
         versionCode = 132
         versionName = "0.18.2.1"
@@ -191,6 +191,7 @@ dependencies {
     implementation(projects.coreMetadata)
     implementation(projects.sourceApi)
     implementation(projects.sourceLocal)
+    implementation(projects.sourceNovel)
     implementation(projects.data)
     implementation(projects.domain)
     implementation(projects.presentationCore)
@@ -273,7 +274,7 @@ dependencies {
 
     // UI libraries
     implementation(libs.material)
-    implementation(libs.flexible.adapter.core)
+    implementation(projects.flexibleAdapter) // vendored, see third-party/flexible-adapter
     implementation(libs.photoview)
     implementation(libs.directionalviewpager) {
         exclude(group = "androidx.viewpager", module = "viewpager")

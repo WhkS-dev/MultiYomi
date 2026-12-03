@@ -12,6 +12,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.source.service.SourcePreferences.DataSaver
 import eu.kanade.presentation.browse.manga.MangaSourceUiModel
 import eu.kanade.tachiyomi.util.system.LAST_USED_KEY
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.PINNED_KEY
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -79,7 +80,7 @@ class MangaSourcesScreenModel(
                     d2 == PINNED_KEY && d1 != PINNED_KEY -> 1
                     d1 == "" && d2 != "" -> 1
                     d2 == "" && d1 != "" -> -1
-                    else -> d1.compareTo(d2)
+                    else -> LocaleHelper.comparator(d1, d2)
                 }
             }
             val byLang = sources.groupByTo(map) {

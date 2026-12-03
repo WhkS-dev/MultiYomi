@@ -1,6 +1,7 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
@@ -41,6 +42,8 @@ fun LibraryToolbar(
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)? = null,
+    /** Multiyomi: search bar shown under the title; replaces the search icon in the toolbar. */
+    searchBar: (@Composable () -> Unit)? = null,
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
         selectedCount = selectedCount,
@@ -48,18 +51,22 @@ fun LibraryToolbar(
         onClickSelectAll = onClickSelectAll,
         onClickInvertSelection = onClickInvertSelection,
     )
-    else -> LibraryRegularToolbar(
-        title = title,
-        hasFilters = hasActiveFilters,
-        searchQuery = searchQuery,
-        onSearchQueryChange = onSearchQueryChange,
-        onClickFilter = onClickFilter,
-        onClickRefresh = onClickRefresh,
-        onClickGlobalUpdate = onClickGlobalUpdate,
-        onClickOpenRandomEntry = onClickOpenRandomEntry,
-        scrollBehavior = scrollBehavior,
-        navigateUp = navigateUp,
-    )
+    else -> Column {
+        LibraryRegularToolbar(
+            title = title,
+            hasFilters = hasActiveFilters,
+            searchQuery = if (searchBar != null) null else searchQuery,
+            onSearchQueryChange = onSearchQueryChange,
+            onClickFilter = onClickFilter,
+            onClickRefresh = onClickRefresh,
+            onClickGlobalUpdate = onClickGlobalUpdate,
+            onClickOpenRandomEntry = onClickOpenRandomEntry,
+            scrollBehavior = scrollBehavior,
+            navigateUp = navigateUp,
+            searchEnabled = searchBar == null,
+        )
+        searchBar?.invoke()
+    }
 }
 
 @Composable
@@ -74,6 +81,7 @@ private fun LibraryRegularToolbar(
     onClickOpenRandomEntry: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)?,
+    searchEnabled: Boolean,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
@@ -96,6 +104,7 @@ private fun LibraryRegularToolbar(
         },
         searchQuery = searchQuery,
         onChangeSearchQuery = onSearchQueryChange,
+        searchEnabled = searchEnabled,
         actions = {
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(

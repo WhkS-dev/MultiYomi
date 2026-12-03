@@ -1,0 +1,100 @@
+import kotlin.Boolean;
+
+CREATE TABLE novel_chapters(
+    _id INTEGER NOT NULL PRIMARY KEY,
+    novel_id INTEGER NOT NULL,
+    path TEXT NOT NULL,
+    name TEXT NOT NULL,
+    chapter_number REAL NOT NULL DEFAULT -1,
+    source_order INTEGER NOT NULL,
+    -- page of the plugin's chapter list this came from (paged plugins only)
+    page TEXT,
+    read INTEGER AS Boolean NOT NULL DEFAULT 0,
+    bookmark INTEGER AS Boolean NOT NULL DEFAULT 0,
+    -- how far through the chapter the reader got, 0.0 to 1.0
+    last_read_progress REAL NOT NULL DEFAULT 0,
+    release_time TEXT,
+    date_fetch INTEGER NOT NULL DEFAULT 0,
+    last_modified_at INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(novel_id, path),
+    FOREIGN KEY(novel_id) REFERENCES novels (_id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX novel_chapters_novel_id_index ON novel_chapters(novel_id);
+CREATE INDEX novel_chapters_unread_index ON novel_chapters(novel_id, read) WHERE read = 0;
+
+CREATE TRIGGER update_novel_chapter_last_modified_at
+AFTER UPDATE ON novel_chapters
+FOR EACH ROW
+BEGIN
+  UPDATE novel_chapters SET last_modified_at = strftime('%s', 'now') * 1000
+  WHERE _id = new._id;
+END;
+
+getById:
+SELECT * FROM novel_chapters WHERE _id = :id;
+
+getByNovelId:
+SELECT * FROM novel_chapters WHERE novel_id = :novelId ORDER BY source_order;
+
+getUnreadCount:
+SELECT count(*) FROM novel_chapters WHERE novel_id = :novelId AND read = 0;
+
+-- Adds new chapters and refreshes names/order of known ones, keeping read state.
+upsert:
+INSERT INTO novel_chapters(novel_id, path, name, chapter_number, source_order, page, release_time, date_fetch)
+VALUES (:novelId, :path, :name, :chapterNumber, :sourceOrder, :page, :releaseTime, :dateFetch)
+ON CONFLICT(novel_id, path) DO UPDATE SET
+    name = excluded.name,
+    chapter_number = excluded.chapter_number,
+    source_order = excluded.source_order,
+    page = excluded.page,
+    release_time = excluded.release_time;
+
+setRead:
+UPDATE novel_chapters SET read = :read WHERE _id IN :ids;
+
+setBookmark:
+UPDATE novel_chapters SET bookmark = :bookmark WHERE _id IN :ids;
+
+setProgress:
+UPDATE novel_chapters SET
+    last_read_progress = :progress,
+    read = CASE WHEN :progress >= 0.98 THEN 1 ELSE read END
+WHERE _id = :id;
+
+removeMissing:
+DELETE FROM novel_chapters WHERE novel_id = :novelId AND path NOT IN :keepPaths;
+
+-- Updates tab: chapters that arrived after the novel was added to the library, newest first.
+getRecentUpdates:
+SELECT
+    novels._id AS novelId,
+    novels.title,
+    novels.cover_url,
+    novels.source,
+    novels.path AS novelPath,
+    novel_chapters._id AS chapterId,
+    novel_chapters.read,
+    novel_chapters.date_fetch
+FROM novel_chapters
+JOIN novels ON novels._id = novel_chapters.novel_id
+WHERE novels.favorite = 1
+    AND novel_chapters.date_fetch > novels.date_added
+    AND novel_chapters.date_fetch > :after
+ORDER BY novel_chapters.date_fetch DESC;
+
+countByNovelId:
+SELECT count(*) FROM novel_chapters WHERE novel_id = :novelId;
+
+-- Partial syncs (first + last page of a paged plugin) only add chapters, after the known ones.
+insertIfMissing:
+INSERT OR IGNORE INTO novel_chapters(novel_id, path, name, chapter_number, source_order, page, release_time, date_fetch)
+VALUES (:novelId, :path, :name, :chapterNumber, :sourceOrder, :page, :releaseTime, :dateFetch);
+
+maxSourceOrder:
+SELECT coalesce(max(source_order), -1) AS maxOrder FROM novel_chapters WHERE novel_id = :novelId;
+
+setProgressOnly:
+UPDATE novel_chapters SET last_read_progress = :progress WHERE _id = :id;
